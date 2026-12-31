@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ZRains (Modular Loader)
 // @namespace    https://github.com/Ziro2/ZRains
-// @version      0.2.1
+// @version      0.3.0
 // @description  Modular loader for ZRains on rain.gg — reload page to pull GitHub updates
 // @author       Ziro2
 // @match        https://rain.gg/*

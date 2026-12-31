@@ -55,7 +55,6 @@
   function parseDurationToMs(text) {
     if (!text) return null;
 
-    // 1. Match "Xd Yh Zm" or "Xh Ym Zs" style durations
     let totalMs = 0;
     let matchedUnit = false;
     const unitRegex = /(\d+)\s*(d|day|days|h|hr|hrs|hour|hours|m|min|mins|minute|minutes|s|sec|secs|second|seconds)\b/gi;
@@ -71,7 +70,6 @@
     }
     if (matchedUnit && totalMs > 0) return totalMs;
 
-    // 2. Match HH:MM:SS or MM:SS clock countdowns
     const clockMatch = text.match(/\b(\d{1,3}):(\d{2})(?::(\d{2}))?\b/);
     if (clockMatch) {
       const a = Number(clockMatch[1]);
@@ -124,11 +122,9 @@
         if (!rawText || rawText.length > 500) continue;
 
         const upperText = rawText.toUpperCase();
-        // Ensure tier word appears cleanly (avoid matching "Daily" inside unrelated blocks if possible)
         const hasTier = new RegExp(`\\b${upperTier}\\b`).test(upperText);
         if (!hasTier) continue;
 
-        // Avoid huge parent wrappers that contain multiple tiers at once
         const otherTiersCount = TIERS.filter(
           (other) => other !== tier && new RegExp(`\\b${other.toUpperCase()}\\b`).test(upperText)
         ).length;
@@ -141,7 +137,6 @@
           bestCard = el;
           bestDurationMs = durMs;
           bestBtn = btn || null;
-          // Prefer leaf-ish cards with a timer or button
           if (el.children.length <= 8) break;
         }
       }
@@ -161,7 +156,6 @@
           entry.status = 'SEEN';
         }
       } else {
-        // Not currently rendered in DOM; keep existing targetTs if still in the future
         if (!entry.targetTs || entry.targetTs <= now) {
           entry.status = 'NOT IN DOM';
         }
@@ -172,7 +166,7 @@
   }
 
   function renderCasesWidget() {
-    const host = document.getElementById('zrains-body');
+    const host = document.getElementById('zrains-cases-slot') || document.getElementById('zrains-body');
     if (!host) return;
 
     let box = document.getElementById('zrains-cases-panel');
@@ -186,12 +180,7 @@
         padding: 8px;
         margin-bottom: 8px;
       `;
-      const modsEl = host.querySelector('.zr-mods');
-      if (modsEl && modsEl.nextSibling) {
-        host.insertBefore(box, modsEl.nextSibling);
-      } else {
-        host.prepend(box);
-      }
+      host.appendChild(box);
     }
 
     const now = Date.now();
@@ -279,10 +268,9 @@
 
       busy = true;
       try {
-        // 1. If an OPEN button is visible inside an active case modal/view, click it
         const modalOpenBtn = Array.from(document.querySelectorAll('button')).find((btn) => {
           if (btn.disabled || !isVisible(btn)) return false;
-          const label = (btn.innerText || '').trim().toUpperCase();
+          const label = (btn.innerText || btn.textContent || '').trim().toUpperCase();
           return label === 'OPEN' || label === 'OPEN CASE';
         });
 
@@ -294,7 +282,6 @@
           return;
         }
 
-        // 2. Otherwise click the action button on the first READY tier (Daily -> Weekly -> Monthly)
         for (const tier of TIERS) {
           const entry = caseState.tiers[tier];
           const remaining = entry.targetTs ? entry.targetTs - Date.now() : null;

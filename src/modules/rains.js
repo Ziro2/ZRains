@@ -15,12 +15,8 @@
       if (joinBtn && !notifiedRecently) {
         notifiedRecently = true;
         zr.log('Rains', 'Active rain join button detected');
-        if (typeof GM_notification === 'function') {
-          GM_notification({
-            title: 'ZRains',
-            text: 'Rain is active on rain.gg!',
-            timeout: 4000,
-          });
+        if (typeof zr.notify === 'function') {
+          zr.notify('ZRains', 'Rain is active on rain.gg!', 4000);
         }
         setTimeout(() => {
           notifiedRecently = false;
