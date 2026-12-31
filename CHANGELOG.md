@@ -4,6 +4,13 @@ Changes in `src/` load on page reload (with Live GitHub Sync on). Changes to `zr
 
 ## 2026-12-31
 
+### 0.5.0
+- Checks every second (was every 15), and modules no longer wait for each other.
+- Script files download in parallel.
+- Timers also sync from the Claim dropdown, and the panel shows `live` or `counting` instead of seconds since the last read.
+- Failed case visits retry after 30s, doubling up to 5 minutes.
+- Auto Claim won't re-click the same button for 15 seconds.
+
 ### Added
 - Auto Cases goes to Rewards → Cases itself and opens ready cases.
 - Loader `0.4.0`: modules now share the loader's window, for Tampermonkey support.
