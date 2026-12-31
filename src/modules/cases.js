@@ -1,6 +1,6 @@
 (function () {
   const TIERS = ['Daily', 'Weekly', 'Monthly'];
-  const STATE_KEY = 'zrains_cases_timers_v1';
+  const STATE_KEY = 'zrains_cases_timers_v3';
 
   const gm = window.ZRainsGM || {};
   function readCasesStore(fallback) {
@@ -23,15 +23,14 @@
   const caseState = {
     autoOpen: saved.autoOpen !== false,
     tiers: {
-      Daily: { status: 'UNSYNCED', targetTs: null, lastSyncTs: null, buttonRef: null },
-      Weekly: { status: 'UNSYNCED', targetTs: null, lastSyncTs: null, buttonRef: null },
-      Monthly: { status: 'UNSYNCED', targetTs: null, lastSyncTs: null, buttonRef: null },
+      Daily: { status: 'UNSYNCED', targetTs: null, lastSyncTs: null },
+      Weekly: { status: 'UNSYNCED', targetTs: null, lastSyncTs: null },
+      Monthly: { status: 'UNSYNCED', targetTs: null, lastSyncTs: null },
       ...(saved.tiers || {}),
     },
   };
 
   let busy = false;
-  let lastClickAt = 0;
   let uiTickId = null;
 
   function persistCases() {
@@ -56,32 +55,22 @@
     if (!text) return null;
 
     let totalMs = 0;
-    let matchedUnit = false;
     const unitRegex = /(\d+)\s*(d|day|days|h|hr|hrs|hour|hours|m|min|mins|minute|minutes|s|sec|secs|second|seconds)\b/gi;
     let m;
     while ((m = unitRegex.exec(text)) !== null) {
-      const val = Number(m[1]);
       const unit = m[2][0].toLowerCase();
-      if (unit === 'd') totalMs += val * 86400000;
-      else if (unit === 'h') totalMs += val * 3600000;
-      else if (unit === 'm') totalMs += val * 60000;
-      else if (unit === 's') totalMs += val * 1000;
-      matchedUnit = true;
-    }
-    if (matchedUnit && totalMs > 0) return totalMs;
-
-    const clockMatch = text.match(/\b(\d{1,3}):(\d{2})(?::(\d{2}))?\b/);
-    if (clockMatch) {
-      const a = Number(clockMatch[1]);
-      const b = Number(clockMatch[2]);
-      const c = clockMatch[3] !== undefined ? Number(clockMatch[3]) : null;
-      if (c !== null) {
-        return ((a * 3600) + (b * 60) + c) * 1000;
-      }
-      return ((a * 60) + b) * 1000;
+      totalMs += Number(m[1]) * { d: 86400000, h: 3600000, m: 60000, s: 1000 }[unit];
     }
 
-    return null;
+    const clock = text.match(/\b(\d{1,3}):(\d{2})(?::(\d{2}))?\b/);
+    if (clock) {
+      const [a, b] = [Number(clock[1]), Number(clock[2])];
+      totalMs += clock[3] !== undefined
+        ? (a * 3600 + b * 60 + Number(clock[3])) * 1000
+        : (a * 60 + b) * 1000;
+    }
+
+    return totalMs > 0 ? totalMs : null;
   }
 
   function formatRemaining(ms) {
@@ -96,73 +85,113 @@
     return `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
   }
 
-  function findActionButton(root) {
-    const btns = Array.from(root.querySelectorAll('button, a, [role="button"]'));
-    return btns.find((btn) => {
-      if (btn.disabled || !isVisible(btn)) return false;
-      const t = (btn.innerText || btn.textContent || '').trim().toUpperCase();
-      return /^(VIEW|OPEN|OPEN CASE|CLAIM)$/.test(t);
-    });
+  const RETRY_MS = 5 * 60000; // don't reopen Rewards more often than this
+  let nextVisitAt = 0;
+
+  const textOf = (el) => (el.innerText || '').trim();
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  function buttons(root, pattern) {
+    return Array.from(root.querySelectorAll('button, a, [role="button"], [role="tab"]')).filter(
+      (b) => !b.disabled && !b.closest('#zrains-ui') && isVisible(b) && pattern.test(textOf(b))
+    );
+  }
+
+  function climb(el, test) {
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      if (test(textOf(n))) return n;
+    }
+    return null;
+  }
+
+  async function waitFor(find, ms = 8000) {
+    for (let t = 0; t < ms; t += 250) {
+      const found = find();
+      if (found) return found;
+      await sleep(250);
+    }
+    return null;
+  }
+
+  // Reward cards in Rewards > Cases: "Diamond Daily", countdown, VIEW
+  function findCards() {
+    const cards = {};
+    for (const btn of buttons(document, /^VIEW$/i)) {
+      const card = climb(btn, (t) => /\b(daily|weekly|monthly)\b/i.test(t));
+      if (!card) continue;
+      const found = TIERS.filter((t) => new RegExp(`\\b${t}\\b`, 'i').test(textOf(card)));
+      if (found.length === 1) cards[found[0]] = { card, btn };
+    }
+    return cards;
   }
 
   function scanDomForTiers() {
     const now = Date.now();
-    const candidates = Array.from(document.querySelectorAll('div, section, article, li'));
-
-    for (const tier of TIERS) {
-      const upperTier = tier.toUpperCase();
-      let bestCard = null;
-      let bestDurationMs = null;
-      let bestBtn = null;
-
-      for (const el of candidates) {
-        if (!isVisible(el)) continue;
-        if (el.children.length > 14) continue;
-        const rawText = (el.innerText || '').trim();
-        if (!rawText || rawText.length > 500) continue;
-
-        const upperText = rawText.toUpperCase();
-        const hasTier = new RegExp(`\\b${upperTier}\\b`).test(upperText);
-        if (!hasTier) continue;
-
-        const otherTiersCount = TIERS.filter(
-          (other) => other !== tier && new RegExp(`\\b${other.toUpperCase()}\\b`).test(upperText)
-        ).length;
-        if (otherTiersCount > 0) continue;
-
-        const durMs = parseDurationToMs(rawText);
-        const btn = findActionButton(el);
-
-        if (durMs !== null || btn) {
-          bestCard = el;
-          bestDurationMs = durMs;
-          bestBtn = btn || null;
-          if (el.children.length <= 8) break;
-        }
-      }
-
-      const entry = caseState.tiers[tier];
-      entry.lastSyncTs = now;
-      entry.buttonRef = bestBtn;
-
-      if (bestCard) {
-        if (bestDurationMs !== null) {
-          entry.status = 'COOLDOWN';
-          entry.targetTs = now + bestDurationMs;
-        } else if (bestBtn) {
-          entry.status = 'READY';
-          entry.targetTs = now;
-        } else {
-          entry.status = 'SEEN';
-        }
-      } else {
-        if (!entry.targetTs || entry.targetTs <= now) {
-          entry.status = 'NOT IN DOM';
-        }
-      }
+    for (const [tier, { card }] of Object.entries(findCards())) {
+      const ms = parseDurationToMs(textOf(card)); // no time left = ready
+      Object.assign(caseState.tiers[tier], {
+        status: ms === null ? 'READY' : 'COOLDOWN',
+        targetTs: now + (ms || 0),
+        lastSyncTs: now,
+      });
     }
-
     persistCases();
+  }
+
+  const isDue = (tier) => {
+    const t = caseState.tiers[tier];
+    return !t.targetTs || t.targetTs <= Date.now();
+  };
+
+  async function goToCases(zr) {
+    if (Object.keys(findCards()).length) return true;
+
+    // The CASES tab is the one next to OVERVIEW and BOOSTS (not the sidebar link)
+    const findTab = () =>
+      buttons(document, /^CASES$/i).find((b) => {
+        const bar = climb(b, (t) => /overview/i.test(t));
+        return bar && /boosts/i.test(textOf(bar)) && textOf(bar).length < 1500;
+      });
+
+    if (!findTab()) {
+      const rewards = buttons(document, /^REWARDS$/i)[0];
+      if (!rewards) return false;
+      await zr.jitter(300, 700);
+      rewards.click();
+    }
+    const tab = await waitFor(findTab);
+    if (!tab) return false;
+    await zr.jitter(300, 700);
+    tab.click();
+    return Boolean(await waitFor(() => Object.keys(findCards()).length));
+  }
+
+  async function openCase(zr, tier) {
+    const entry = findCards()[tier];
+    if (!entry) return;
+    await zr.jitter(300, 800);
+    entry.btn.click();
+
+    // Green OPEN inside the "Open Case" window for this tier only
+    const hit = await waitFor(() => {
+      for (const btn of buttons(document, /^OPEN$/i)) {
+        const box = climb(btn, (t) => /open case/i.test(t));
+        if (box && new RegExp(`\\b${tier}\\b`, 'i').test(textOf(box))) return { btn, box };
+      }
+      return null;
+    });
+    if (!hit) return zr.log('Cases', `${tier}: no OPEN button found`);
+    if (!zr.state.enabled || !caseState.autoOpen) return;
+
+    await zr.jitter(400, 900);
+    hit.btn.click();
+    zr.log('Cases', `Opened ${tier} case`);
+    await sleep(9000); // let the spin finish
+
+    // First icon-only button in the window is the back arrow
+    const back = Array.from(hit.box.querySelectorAll('button')).find((b) => !textOf(b));
+    if (back) back.click();
+    await waitFor(() => findCards()[tier], 4000);
   }
 
   function renderCasesWidget() {
@@ -262,39 +291,18 @@
       scanDomForTiers();
       renderCasesWidget();
 
-      if (busy) return;
-      if (!caseState.autoOpen) return;
-      if (Date.now() - lastClickAt < 2500) return;
+      if (busy || !caseState.autoOpen) return;
+      if (Date.now() < nextVisitAt || !TIERS.some(isDue)) return;
 
       busy = true;
+      nextVisitAt = Date.now() + RETRY_MS;
       try {
-        const modalOpenBtn = Array.from(document.querySelectorAll('button')).find((btn) => {
-          if (btn.disabled || !isVisible(btn)) return false;
-          const label = (btn.innerText || btn.textContent || '').trim().toUpperCase();
-          return label === 'OPEN' || label === 'OPEN CASE';
-        });
-
-        if (modalOpenBtn) {
-          await zr.jitter(300, 750);
-          modalOpenBtn.click();
-          lastClickAt = Date.now();
-          zr.log('Cases', 'Clicked OPEN button');
-          return;
-        }
-
+        if (!(await goToCases(zr))) return zr.log('Cases', 'Could not reach Rewards > Cases');
+        scanDomForTiers();
         for (const tier of TIERS) {
-          const entry = caseState.tiers[tier];
-          const remaining = entry.targetTs ? entry.targetTs - Date.now() : null;
-          const ready =
-            entry.status === 'READY' ||
-            (typeof remaining === 'number' && remaining <= 0 && entry.targetTs !== null);
-
-          if (ready && entry.buttonRef && isVisible(entry.buttonRef) && !entry.buttonRef.disabled) {
-            await zr.jitter(300, 800);
-            entry.buttonRef.click();
-            lastClickAt = Date.now();
-            zr.log('Cases', `Triggered ${tier} case button`);
-            return;
+          if (zr.state.enabled && caseState.autoOpen && caseState.tiers[tier].status === 'READY' && isDue(tier)) {
+            await openCase(zr, tier);
+            scanDomForTiers();
           }
         }
       } finally {
