@@ -31,14 +31,14 @@
   const saved = readStore(STORAGE_KEY, {});
 
   const core = {
-    version: '0.3.0-star',
+    version: '0.5.0',
     modules: new Map(),
     timerId: null,
     observer: null,
     state: {
       enabled: Boolean(saved.enabled),
       open: Boolean(saved.open),
-      intervalSec: Math.max(5, Number(saved.intervalSec) || 15),
+      checkSec: Math.max(1, Number(saved.checkSec) || 1),
       moduleEnabled: saved.moduleEnabled || {},
       starPos: saved.starPos || { left: 24, top: 140 },
       logs: [],
@@ -48,7 +48,7 @@
       writeStore(STORAGE_KEY, {
         enabled: this.state.enabled,
         open: this.state.open,
-        intervalSec: this.state.intervalSec,
+        checkSec: this.state.checkSec,
         moduleEnabled: this.state.moduleEnabled,
         starPos: this.state.starPos,
       });
@@ -89,22 +89,26 @@
       this.persist();
     },
 
-    async runTick() {
+    running: new Set(),
+
+    // Modules run side by side, so a slow one (opening a case) never delays the others
+    runTick() {
       if (!this.state.enabled) return;
       for (const [id, mod] of this.modules.entries()) {
         if (!this.isModuleEnabled(id) || typeof mod.onTick !== 'function') continue;
-        try {
-          await mod.onTick(this);
-        } catch (err) {
-          this.log(mod.label || id, `Error: ${err.message}`);
-        }
+        if (this.running.has(id)) continue;
+        this.running.add(id);
+        Promise.resolve()
+          .then(() => mod.onTick(this))
+          .catch((err) => this.log(mod.label || id, `Error: ${err.message}`))
+          .finally(() => this.running.delete(id));
       }
     },
 
     startLoop() {
       this.stopLoop();
       this.runTick();
-      this.timerId = setInterval(() => this.runTick(), this.state.intervalSec * 1000);
+      this.timerId = setInterval(() => this.runTick(), this.state.checkSec * 1000);
     },
 
     stopLoop() {
@@ -374,7 +378,7 @@
               <input type="checkbox" id="zrains-bust" ${bustCache ? 'checked' : ''}> Live GitHub Sync
             </label>
             <label>
-              Every <input type="number" id="zrains-interval" min="5" max="300" value="${this.state.intervalSec}" style="width:46px;background:#090c12;color:#fff;border:1px solid #2a3348;border-radius:4px;padding:2px 4px;">s
+              Every <input type="number" id="zrains-interval" min="1" max="300" value="${this.state.checkSec}" style="width:46px;background:#090c12;color:#fff;border:1px solid #2a3348;border-radius:4px;padding:2px 4px;">s
             </label>
           </div>
           <pre id="zrains-log"></pre>
@@ -414,7 +418,7 @@
         });
 
         document.getElementById('zrains-interval').addEventListener('change', (e) => {
-          this.state.intervalSec = Math.max(5, Number(e.target.value) || 15);
+          this.state.checkSec = Math.max(1, Number(e.target.value) || 1);
           this.persist();
           if (this.state.enabled) this.startLoop();
         });
