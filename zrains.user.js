@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ZRains (Modular Loader)
 // @namespace    https://github.com/Ziro2/ZRains
-// @version      0.4.0
+// @version      0.5.0
 // @description  Modular loader for ZRains on rain.gg — reload page to pull GitHub updates
 // @author       Ziro2
 // @match        https://rain.gg/*
@@ -72,10 +72,9 @@
     const suffix = bustCache ? `?t=${Date.now()}` : '';
 
     try {
-      for (const file of SCRIPTS) {
-        const code = await fetchText(`${BASE_URL}/${file}${suffix}`);
-        evalCode(code, file);
-      }
+      // Download all files at once, then run them in order
+      const codes = await Promise.all(SCRIPTS.map((file) => fetchText(`${BASE_URL}/${file}${suffix}`)));
+      codes.forEach((code, i) => evalCode(code, SCRIPTS[i]));
 
       if (window.ZRains && typeof window.ZRains.init === 'function') {
         window.ZRains.init();
