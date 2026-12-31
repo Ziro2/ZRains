@@ -186,14 +186,15 @@
       });
 
     if (!findTab()) {
-      const rewards = buttons(document, /^REWARDS$/i)[0];
+      // Right after a reload the site may still be loading, so wait for the button
+      const rewards = await waitFor(() => buttons(document, /^REWARDS$/i)[0], 20000);
       if (!rewards) return false;
-      await zr.jitter(300, 700);
+      await zr.jitter(150, 300);
       rewards.click();
     }
     const tab = await waitFor(findTab);
     if (!tab) return false;
-    await zr.jitter(300, 700);
+    await zr.jitter(150, 300);
     tab.click();
     return Boolean(await waitFor(() => Object.keys(findCards()).length));
   }
@@ -224,13 +225,13 @@
     if (!hit) {
       const entry = findCards()[tier];
       if (!entry) return;
-      await zr.jitter(300, 800);
+      await zr.jitter(150, 300);
       entry.btn.click();
       hit = await waitFor(() => findOpen(tier));
     }
     if (!hit) return zr.log('Cases', `${tier}: no OPEN button found`);
 
-    await zr.jitter(400, 900);
+    await zr.jitter(150, 300);
     if (!zr.state.enabled || !caseState.autoOpen) return;
     hit.btn.click();
     zr.log('Cases', `${tier}: clicked OPEN`);
@@ -349,10 +350,12 @@
         if (showing) await openCase(zr, showing);
 
         if (!TIERS.some(isDue)) return;
+        zr.log('Cases', 'Going to Rewards > Cases');
         if (!(await goToCases(zr))) {
           zr.log('Cases', 'Could not reach Rewards > Cases');
           return;
         }
+        zr.log('Cases', 'Cases tab loaded');
         scanDomForTiers();
         for (const tier of TIERS) {
           if (zr.state.enabled && caseState.autoOpen && caseState.tiers[tier].status === 'READY' && isDue(tier)) {
@@ -362,7 +365,7 @@
         }
       } finally {
         failures = TIERS.some(isDue) ? failures + 1 : 0;
-        nextVisitAt = Date.now() + (failures ? Math.min(30000 * 2 ** (failures - 1), 300000) : 5000);
+        nextVisitAt = Date.now() + (failures ? Math.min(10000 * 2 ** (failures - 1), 300000) : 5000);
         busy = false;
       }
     },
