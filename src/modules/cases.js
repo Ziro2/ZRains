@@ -198,30 +198,46 @@
     return Boolean(await waitFor(() => Object.keys(findCards()).length));
   }
 
-  async function openCase(zr, tier) {
-    const entry = findCards()[tier];
-    if (!entry) return;
-    await zr.jitter(300, 800);
-    entry.btn.click();
-
-    // Green OPEN inside the "Open Case" window for this tier only
-    const hit = await waitFor(() => {
-      for (const btn of buttons(document, /^OPEN$/i)) {
-        const box = climb(btn, (t) => /open case/i.test(t));
-        if (box && new RegExp(`\\b${tier}\\b`, 'i').test(textOf(box))) return { btn, box };
+  // The green OPEN in the Open Case window. Any kind of element counts, but the small
+  // card around it must show DEMO SPIN and this tier's name, so paid cases are left alone
+  function findOpen(tier) {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!/^open$/i.test(node.nodeValue.trim())) continue;
+      const label = node.parentElement;
+      if (label.closest('#zrains-ui') || !isVisible(label)) continue;
+      const btn = label.closest('button, a, [role="button"]') || label;
+      if (btn.disabled) continue;
+      let card = btn;
+      while (card && !/demo spin/i.test(card.textContent)) card = card.parentElement;
+      if (card && card.textContent.length < 120 && card.textContent.toLowerCase().includes(tier.toLowerCase())) {
+        return { btn, card };
       }
-      return null;
-    });
+    }
+    return null;
+  }
+
+  async function openCase(zr, tier) {
+    let hit = findOpen(tier); // the window may already be open
+    if (!hit) {
+      const entry = findCards()[tier];
+      if (!entry) return;
+      await zr.jitter(300, 800);
+      entry.btn.click();
+      hit = await waitFor(() => findOpen(tier));
+    }
     if (!hit) return zr.log('Cases', `${tier}: no OPEN button found`);
-    if (!zr.state.enabled || !caseState.autoOpen) return;
 
     await zr.jitter(400, 900);
+    if (!zr.state.enabled || !caseState.autoOpen) return;
     hit.btn.click();
-    zr.log('Cases', `Opened ${tier} case`);
+    zr.log('Cases', `${tier}: clicked OPEN`);
     await sleep(9000); // let the spin finish
 
     // First icon-only button in the window is the back arrow
-    const back = Array.from(hit.box.querySelectorAll('button')).find((b) => !textOf(b));
+    let box = hit.card;
+    while (box && !/open case/i.test(box.textContent)) box = box.parentElement;
+    const back = box && Array.from(box.querySelectorAll('button')).find((b) => !textOf(b));
     if (back) back.click();
     await waitFor(() => findCards()[tier], 4000);
   }
@@ -326,6 +342,11 @@
 
       busy = true;
             try {
+        // Already looking at a due case's window? Open it without navigating
+        const showing = TIERS.find((t) => isDue(t) && findOpen(t));
+        if (showing) await openCase(zr, showing);
+
+        if (!TIERS.some(isDue)) return;
         if (!(await goToCases(zr))) {
           zr.log('Cases', 'Could not reach Rewards > Cases');
           return;
