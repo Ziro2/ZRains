@@ -8,7 +8,8 @@ Changes in `src/` load on page reload (with Live GitHub Sync on). Changes to `zr
 - Checks every second (was every 15), and modules no longer wait for each other.
 - Script files download in parallel.
 - Timers also sync from the Claim dropdown, and the panel shows `live` or `counting` instead of seconds since the last read.
-- Failed case visits retry after 30s, doubling up to 5 minutes.
+- Failed case visits retry after 10s, doubling up to 5 minutes.
+- Shorter pauses between clicks, a wait for the Rewards button after reload, and a log line for each step.
 - Auto Claim won't re-click the same button for 15 seconds.
 - Auto Cases finds the green `OPEN` button however it's built, including in a window that's already open.
 
