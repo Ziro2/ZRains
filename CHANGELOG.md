@@ -1,3 +1,13 @@
+## v0.6.3
+- Replace the launcher and Dynamic Island mark with the selected high-resolution, screenshot-inspired angular Z artwork (option 2).
+- Embed the artwork in the userscript UI so it renders without a separate asset fetch.
+
+## v0.6.2
+- Replace the launcher and Dynamic Island badge mark with the angular gold Z lightning logo traced from the user-provided UI reference screenshot.
+
+## v0.6.1
+- Use the exact `assets/zrains-mark.svg` artwork colors and paths for the launcher and Dynamic Island badge (no substitute mark).
+
 # Changelog
 
 ## 0.6.0

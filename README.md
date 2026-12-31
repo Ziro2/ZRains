@@ -28,5 +28,5 @@ The interface uses restrained graphite surfaces, warm gold accents, subtle motio
 Tampermonkey on Chrome or Edge may also need **Allow User Scripts** (or Developer mode) turned on in the extension settings.
 
 
-## Dynamic Island (v0.6.0)
-The compact ZRains pill displays the earliest known Daily, Weekly, or Monthly case cooldown. It updates once per second, prioritizes a ready case, and switches to the next soonest case as timers expire. Click the pill to open the existing controls panel. The launcher and pill use the original `assets/zrains-mark.svg` lightning-Z artwork.
+## Dynamic Island (v0.6.3)
+The compact ZRains pill displays the earliest known Daily, Weekly, or Monthly case cooldown. It updates once per second, prioritizes a ready case, and switches to the next soonest case as timers expire. Click the pill to open the existing controls panel. The launcher and pill use the selected high-resolution angular Z artwork embedded in the UI.
