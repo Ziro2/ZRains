@@ -7,7 +7,13 @@
     async onTick(zr) {
       const claimButtons = Array.from(document.querySelectorAll('button')).filter((btn) => {
         const label = (btn.innerText || '').trim().toUpperCase();
-        return label === 'CLAIM' && !btn.disabled && btn.offsetParent !== null;
+        if (label !== 'CLAIM' || btn.disabled || btn.offsetParent === null) return false;
+
+        // Leave tier cases to the Cases module: check only this button's own row
+        let row = btn.parentElement;
+        while (row && (row.innerText || '').trim().toUpperCase() === 'CLAIM') row = row.parentElement;
+        if (row && /\b(daily|weekly|monthly) case\b/i.test(row.innerText || '')) return false;
+        return true;
       });
 
       for (const btn of claimButtons) {
