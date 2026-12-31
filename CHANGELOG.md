@@ -1,3 +1,7 @@
+## v0.6.4
+- The launcher button is now the only logo; the status pill slides out of it as one shape, and grows leftwards near the right screen edge.
+- New icon with the glow haze removed (`assets/zrains-icon.png`).
+
 ## v0.6.3
 - Replace the launcher and Dynamic Island mark with the selected high-resolution, screenshot-inspired angular Z artwork (option 2).
 - Embed the artwork in the userscript UI so it renders without a separate asset fetch.

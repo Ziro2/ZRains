@@ -8,10 +8,10 @@ Modular Violentmonkey userscript UI for `rain.gg`, with a draggable lightning-Z 
 - `src/modules/cases.js` — DOM-synced Daily / Weekly / Monthly case timer tracker & auto-open module
 - `src/modules/claims.js` — Auto Claim module
 - `src/modules/rains.js` — Rain Watch module
-- `assets/zrains-mark.svg` — Standalone lightning-Z brand mark
+- `assets/zrains-icon.png` — Lightning-Z icon (embedded in `src/core.js`)
 
 ## Interface
-- Click the standalone lightning-Z mark to reveal or hide the compact ZRains status bar.
+- Click the standalone lightning-Z mark to slide the status pill out of it or back in.
 - Click the compact bar to open the full controls panel.
 - Close the full panel to return to the compact bar.
 - Drag the lightning-Z mark to reposition the launcher and compact bar.
