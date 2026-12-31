@@ -208,10 +208,12 @@
       if (label.closest('#zrains-ui') || !isVisible(label)) continue;
       const btn = label.closest('button, a, [role="button"]') || label;
       if (btn.disabled) continue;
+      // Climb from the buttons until the block also holds the case name, staying small
       let card = btn;
-      while (card && !/demo spin/i.test(card.textContent)) card = card.parentElement;
-      if (card && card.textContent.length < 120 && card.textContent.toLowerCase().includes(tier.toLowerCase())) {
-        return { btn, card };
+      const has = (el, word) => el.textContent.toLowerCase().includes(word.toLowerCase());
+      while (card && card.textContent.length < 200) {
+        if (has(card, 'demo spin') && has(card, tier)) return { btn, card };
+        card = card.parentElement;
       }
     }
     return null;
