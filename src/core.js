@@ -335,14 +335,16 @@
               position: fixed;
               width: 300px;
               z-index: 2147483646;
-              background: #131722;
-              color: #f1f5f9;
-              border: 1px solid #2a3348;
-              border-radius: 10px;
-              box-shadow: 0 12px 32px rgba(0,0,0,0.65);
-              font-family: system-ui, -apple-system, sans-serif;
+              background: rgba(17,19,24,.97);
+              color: #eceef1;
+              border: 1px solid rgba(255,255,255,.11);
+              border-radius: 14px;
+              box-shadow: 0 18px 48px rgba(0,0,0,.42), 0 2px 8px rgba(0,0,0,.18);
+              backdrop-filter: blur(18px);
+              -webkit-backdrop-filter: blur(18px);
+              font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
               font-size: 12px;
-              padding: 12px;
+              padding: 14px;
               box-sizing: border-box;
             }
             #zrains-ui * {
@@ -365,9 +367,9 @@
               background: #1e2636;
               color: #e2e8f0;
               border: 1px solid #2e3a52;
-              border-radius: 5px;
-              width: 24px;
-              height: 24px;
+              border-radius: 7px;
+              width: 26px;
+              height: 26px;
               line-height: 1;
               cursor: pointer;
               font-weight: 700;
@@ -380,7 +382,7 @@
               font-weight: 700;
               cursor: pointer;
               margin-bottom: 10px;
-              background: ${this.state.enabled ? '#16a34a' : '#334155'};
+              background: ${this.state.enabled ? '#b98a2e' : '#30343c'};
               color: #fff;
             }
             #zrains-ui .zr-mods {
@@ -410,7 +412,7 @@
             }
           </style>
           <div class="zr-top">
-            <span>✦ ZRains</span>
+            <span style="display:flex;align-items:center;gap:8px;letter-spacing:-.02em;"><svg viewBox="0 0 32 32" style="width:20px;height:20px;color:#e8b84b;" aria-hidden="true"><path d="M18.8 2.8 7.1 17.1h7.2l-1.1 12.1 11.7-15.1h-7.1l1-11.3Z" fill="currentColor"/></svg>ZRains</span>
             <div class="zr-top-right">
               <span style="color:#64748b;font-weight:500;">${this.version}</span>
               <button class="zr-close-btn" id="zrains-close" type="button" title="Close panel">×</button>
