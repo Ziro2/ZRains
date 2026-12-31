@@ -38,6 +38,7 @@
     state: {
       enabled: Boolean(saved.enabled),
       open: Boolean(saved.open),
+      compact: Boolean(saved.compact),
       checkSec: Math.max(1, Number(saved.checkSec) || 1),
       moduleEnabled: saved.moduleEnabled || {},
       starPos: saved.starPos || { left: 24, top: 140 },
@@ -48,6 +49,7 @@
       writeStore(STORAGE_KEY, {
         enabled: this.state.enabled,
         open: this.state.open,
+        compact: this.state.compact,
         checkSec: this.state.checkSec,
         moduleEnabled: this.state.moduleEnabled,
         starPos: this.state.starPos,
@@ -150,10 +152,34 @@
       panel.style.top = `${Math.round(top)}px`;
     },
 
+    setCompact(isCompact) {
+      this.state.compact = Boolean(isCompact);
+      if (this.state.compact) this.state.open = false;
+      this.persist();
+
+      const bar = document.getElementById('zrains-compact');
+      const panel = document.getElementById('zrains-ui');
+      if (bar) {
+        bar.style.opacity = this.state.compact ? '1' : '0';
+        bar.style.transform = this.state.compact ? 'translateX(0) scaleX(1)' : 'translateX(-8px) scaleX(.94)';
+        bar.style.pointerEvents = this.state.compact ? 'auto' : 'none';
+        bar.setAttribute('aria-hidden', String(!this.state.compact));
+      }
+      if (panel) panel.style.display = this.state.open ? 'block' : 'none';
+    },
+
     setOpen(isOpen) {
       this.state.open = Boolean(isOpen);
+      if (this.state.open) this.state.compact = false;
       this.persist();
+
       const panel = document.getElementById('zrains-ui');
+      const bar = document.getElementById('zrains-compact');
+      if (bar) {
+        bar.style.opacity = this.state.compact ? '1' : '0';
+        bar.style.transform = this.state.compact ? 'translateX(0) scaleX(1)' : 'translateX(-8px) scaleX(.94)';
+        bar.style.pointerEvents = this.state.compact ? 'auto' : 'none';
+      }
       if (panel) {
         panel.style.display = this.state.open ? 'block' : 'none';
         if (this.state.open) {
@@ -193,25 +219,25 @@
         starBtn.id = 'zrains-star-btn';
         starBtn.type = 'button';
         starBtn.title = 'ZRains (Drag to move, Click to open/close)';
-        starBtn.innerHTML = '✦';
+        starBtn.innerHTML = '<svg class="zr-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M18.8 2.8 7.1 17.1h7.2l-1.1 12.1 11.7-15.1h-7.1l1-11.3Z" fill="currentColor"/><path d="M5.2 7.2 10 2.8" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" opacity=".55"/></svg>';
         starBtn.style.cssText = `
           position: fixed;
           left: ${clampedLeft}px;
           top: ${clampedTop}px;
-          width: 38px;
-          height: 38px;
-          border-radius: 999px;
-          border: 1px solid #38bdf8;
-          background: #101622;
-          color: #38bdf8;
-          font-size: 18px;
-          line-height: 1;
+          width: 34px;
+          height: 34px;
+          padding: 3px;
+          border: 0;
+          border-radius: 9px;
+          background: transparent;
+          color: #e8b84b;
           display: flex;
           align-items: center;
           justify-content: center;
           cursor: grab;
           z-index: 2147483647;
-          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+          filter: drop-shadow(0 2px 8px rgba(0,0,0,.24));
+          transition: color .2s ease, filter .2s ease, transform .2s ease;
           user-select: none;
           touch-action: none;
         `;
@@ -220,6 +246,9 @@
         let moved = false;
         let offsetX = 0;
         let offsetY = 0;
+
+        starBtn.addEventListener('mouseenter', () => { starBtn.style.filter = 'drop-shadow(0 0 9px rgba(232,184,75,.38))'; });
+        starBtn.addEventListener('mouseleave', () => { starBtn.style.filter = 'drop-shadow(0 2px 8px rgba(0,0,0,.24))'; });
 
         starBtn.addEventListener('pointerdown', (e) => {
           if (e.button !== 0) return;
@@ -270,11 +299,25 @@
             };
             this.persist();
           } else {
-            this.setOpen(!this.state.open);
+            this.setCompact(!this.state.compact);
           }
         });
 
         document.body.appendChild(starBtn);
+      }
+
+      if (!document.getElementById('zrains-compact')) {
+        const bar = document.createElement('button');
+        bar.id = 'zrains-compact';
+        bar.type = 'button';
+        bar.setAttribute('aria-label', 'Open ZRains controls');
+        bar.innerHTML = '<span class="zr-compact-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M18.8 2.8 7.1 17.1h7.2l-1.1 12.1 11.7-15.1h-7.1l1-11.3Z" fill="currentColor"/></svg></span><span class="zr-compact-name">ZRains</span><span class="zr-compact-divider"></span><span class="zr-compact-status"><i></i> <b>Ready</b></span><span class="zr-compact-hint">Open</span>';
+        bar.style.cssText = 'position:fixed;z-index:2147483646;display:flex;align-items:center;gap:11px;height:42px;padding:0 14px 0 9px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(17,19,24,.94);color:#e8e9eb;box-shadow:0 8px 26px rgba(0,0,0,.28);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font:500 12px/1 system-ui,-apple-system,sans-serif;letter-spacing:.01em;cursor:pointer;white-space:nowrap;transform-origin:left center;transition:opacity .22s ease,transform .28s cubic-bezier(.2,.8,.2,1),border-color .2s ease;opacity:0;pointer-events:none;';
+        const style = document.createElement('style');
+        style.textContent = '#zrains-compact .zr-compact-mark{width:25px;height:25px;display:grid;place-items:center;color:#e8b84b}#zrains-compact svg{width:22px;height:22px}#zrains-compact .zr-compact-name{font-weight:650;letter-spacing:-.02em}#zrains-compact .zr-compact-divider{width:1px;height:17px;background:rgba(255,255,255,.13);margin:0 2px}#zrains-compact .zr-compact-status{display:flex;align-items:center;gap:6px;color:#a7adb7;font-size:11px}#zrains-compact .zr-compact-status i{width:6px;height:6px;border-radius:50%;background:#65c99a;box-shadow:0 0 0 3px rgba(101,201,154,.10)}#zrains-compact .zr-compact-status b{font-weight:550}#zrains-compact .zr-compact-hint{margin-left:5px;color:#777f8b;font-size:10px;transition:color .2s ease}#zrains-compact:hover{border-color:rgba(232,184,75,.42)}#zrains-compact:hover .zr-compact-hint{color:#e8b84b}';
+        document.head.appendChild(style);
+        document.body.appendChild(bar);
+        bar.addEventListener('click', () => this.setOpen(true));
       }
 
       if (!document.getElementById('zrains-ui')) {
@@ -425,13 +468,26 @@
 
         this.renderLogs();
       }
+
+      const bar = document.getElementById('zrains-compact');
+      if (bar) {
+        const mark = document.getElementById('zrains-star-btn');
+        if (mark) {
+          const rect = mark.getBoundingClientRect();
+          bar.style.left = `${Math.round(rect.right + 9)}px`;
+          bar.style.top = `${Math.round(rect.top - 4)}px`;
+        }
+        bar.style.opacity = this.state.compact ? '1' : '0';
+        bar.style.transform = this.state.compact ? 'translateX(0) scaleX(1)' : 'translateX(-8px) scaleX(.94)';
+        bar.style.pointerEvents = this.state.compact ? 'auto' : 'none';
+      }
     },
 
     init() {
       const ensureUI = () => {
         if (
           document.body &&
-          (!document.getElementById('zrains-star-btn') || !document.getElementById('zrains-ui'))
+          (!document.getElementById('zrains-star-btn') || !document.getElementById('zrains-ui') || !document.getElementById('zrains-compact'))
         ) {
           this.buildUI();
         }
