@@ -31,9 +31,10 @@
   const saved = readStore(STORAGE_KEY, {});
 
   const core = {
-    version: '0.2.1-mod',
+    version: '0.2.2-mod',
     modules: new Map(),
     timerId: null,
+    observer: null,
     state: {
       enabled: Boolean(saved.enabled),
       minimized: Boolean(saved.minimized),
@@ -120,7 +121,7 @@
     },
 
     buildUI() {
-      if (document.getElementById('zrains-ui')) return;
+      if (!document.body || document.getElementById('zrains-ui')) return;
 
       const moduleTogglesHtml = Array.from(this.modules.values())
         .map((mod) => {
@@ -144,16 +145,20 @@
             position: fixed;
             bottom: 18px;
             left: 18px;
-            width: 285px;
-            z-index: 999999;
+            width: 300px;
+            z-index: 2147483647;
             background: #131722;
             color: #f1f5f9;
             border: 1px solid #2a3348;
             border-radius: 10px;
-            box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+            box-shadow: 0 12px 32px rgba(0,0,0,0.55);
             font-family: system-ui, -apple-system, sans-serif;
             font-size: 12px;
             padding: 12px;
+            box-sizing: border-box;
+          }
+          #zrains-ui * {
+            box-sizing: border-box;
           }
           #zrains-ui .zr-top {
             display: flex;
@@ -161,6 +166,7 @@
             align-items: center;
             font-weight: 700;
             font-size: 13px;
+            user-select: none;
           }
           #zrains-ui .zr-top-right {
             display: flex;
@@ -172,24 +178,24 @@
             color: #e2e8f0;
             border: 1px solid #2e3a52;
             border-radius: 5px;
-            width: 22px;
-            height: 22px;
+            width: 24px;
+            height: 24px;
             line-height: 1;
             cursor: pointer;
             font-weight: 700;
           }
           #zrains-ui .zr-body {
-            margin-top: 8px;
+            margin-top: 10px;
             display: ${this.state.minimized ? 'none' : 'block'};
           }
           #zrains-ui .zr-master {
             width: 100%;
-            padding: 7px;
+            padding: 8px;
             border: 0;
             border-radius: 6px;
             font-weight: 700;
             cursor: pointer;
-            margin-bottom: 8px;
+            margin-bottom: 10px;
             background: ${this.state.enabled ? '#16a34a' : '#334155'};
             color: #fff;
           }
@@ -197,14 +203,14 @@
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 6px;
-            margin-bottom: 8px;
+            margin-bottom: 10px;
           }
           #zrains-ui .zr-footer-opts {
             display: flex;
             justify-content: space-between;
             align-items: center;
             color: #cbd5e1;
-            margin-bottom: 6px;
+            margin-bottom: 8px;
           }
           #zrains-ui pre {
             background: #090c12;
@@ -233,12 +239,13 @@
             ${this.state.enabled ? 'RUNNING (Click to Stop)' : 'STOPPED (Click to Start)'}
           </button>
           <div class="zr-mods">${moduleTogglesHtml}</div>
+          <div id="zrains-cases-slot"></div>
           <div class="zr-footer-opts">
             <label title="Always fetch latest files from GitHub on reload">
               <input type="checkbox" id="zrains-bust" ${bustCache ? 'checked' : ''}> Live GitHub Sync
             </label>
             <label>
-              Every <input type="number" id="zrains-interval" min="5" max="300" value="${this.state.intervalSec}" style="width:44px;background:#090c12;color:#fff;border:1px solid #2a3348;border-radius:4px;padding:1px 4px;">s
+              Every <input type="number" id="zrains-interval" min="5" max="300" value="${this.state.intervalSec}" style="width:46px;background:#090c12;color:#fff;border:1px solid #2a3348;border-radius:4px;padding:2px 4px;">s
             </label>
           </div>
           <pre id="zrains-log"></pre>
@@ -297,11 +304,24 @@
         }
       };
 
-      const observer = new MutationObserver(ensureUI);
-      observer.observe(document.documentElement, { childList: true, subtree: true });
+      // Reliable auto-mount for SPAs like rain.gg
       ensureUI();
+      if (!document.getElementById('zrains-ui')) {
+        let attempts = 0;
+        const retry = () => {
+          ensureUI();
+          if (!document.getElementById('zrains-ui') && attempts++ < 60) {
+            requestAnimationFrame(retry);
+          }
+        };
+        requestAnimationFrame(retry);
+      }
 
-      this.log('Core', `Loaded ${this.modules.size} modules. Reload page after GitHub updates.`);
+      if (this.observer) this.observer.disconnect();
+      this.observer = new MutationObserver(ensureUI);
+      this.observer.observe(document.documentElement, { childList: true, subtree: true });
+
+      this.log('Core', `Loaded ${this.modules.size} modules.`);
       if (this.state.enabled) this.startLoop();
     },
   };
