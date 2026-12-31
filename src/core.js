@@ -157,6 +157,9 @@
       if (this.state.compact) this.state.open = false;
       this.persist();
 
+      const panel = document.getElementById('zrains-ui');
+      if (panel && this.state.compact) panel.style.display = 'none';
+
       const bar = document.getElementById('zrains-compact');
       const panel = document.getElementById('zrains-ui');
       if (bar) {
@@ -316,7 +319,7 @@
         bar.id = 'zrains-compact';
         bar.type = 'button';
         bar.setAttribute('aria-label', 'Open ZRains controls');
-        bar.innerHTML = '<span class="zr-compact-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M18.8 2.8 7.1 17.1h7.2l-1.1 12.1 11.7-15.1h-7.1l1-11.3Z" fill="currentColor"/></svg></span><span class="zr-compact-name">ZRains</span><span class="zr-compact-divider"></span><span class="zr-compact-status"><i></i> <b>Ready</b></span><span class="zr-compact-hint">Open</span>';
+        bar.innerHTML = '<span class="zr-compact-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M18.8 2.8 7.1 17.1h7.2l-1.1 12.1 11.7-15.1h-7.1l1-11.3Z" fill="currentColor"/></svg></span><span class="zr-compact-name">ZRains</span><span class="zr-compact-divider"></span><span class="zr-compact-status"><i></i> <b>${this.state.enabled ? 'Running' : 'Ready'}</b></span><span class="zr-compact-hint">Open</span>';
         bar.style.cssText = 'position:fixed;z-index:2147483646;display:flex;align-items:center;gap:11px;height:42px;padding:0 14px 0 9px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(17,19,24,.94);color:#e8e9eb;box-shadow:0 8px 26px rgba(0,0,0,.28);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font:500 12px/1 system-ui,-apple-system,sans-serif;letter-spacing:.01em;cursor:pointer;white-space:nowrap;transform-origin:left center;transition:opacity .22s ease,transform .28s cubic-bezier(.2,.8,.2,1),border-color .2s ease;opacity:0;pointer-events:none;';
         const style = document.createElement('style');
         style.textContent = '#zrains-compact .zr-compact-mark{width:25px;height:25px;display:grid;place-items:center;color:#e8b84b}#zrains-compact svg{width:22px;height:22px}#zrains-compact .zr-compact-name{font-weight:650;letter-spacing:-.02em}#zrains-compact .zr-compact-divider{width:1px;height:17px;background:rgba(255,255,255,.13);margin:0 2px}#zrains-compact .zr-compact-status{display:flex;align-items:center;gap:6px;color:#a7adb7;font-size:11px}#zrains-compact .zr-compact-status i{width:6px;height:6px;border-radius:50%;background:#65c99a;box-shadow:0 0 0 3px rgba(101,201,154,.10)}#zrains-compact .zr-compact-status b{font-weight:550}#zrains-compact .zr-compact-hint{margin-left:5px;color:#777f8b;font-size:10px;transition:color .2s ease}#zrains-compact:hover{border-color:rgba(232,184,75,.42)}#zrains-compact:hover .zr-compact-hint{color:#e8b84b}';
@@ -460,7 +463,9 @@
           e.target.textContent = this.state.enabled
             ? 'RUNNING (Click to Stop)'
             : 'STOPPED (Click to Start)';
-          e.target.style.background = this.state.enabled ? '#16a34a' : '#334155';
+          e.target.style.background = this.state.enabled ? '#b98a2e' : '#30343c';
+          const compactStatus = document.querySelector('#zrains-compact .zr-compact-status b');
+          if (compactStatus) compactStatus.textContent = this.state.enabled ? 'Running' : 'Ready';
           this.log('Core', this.state.enabled ? 'Started' : 'Stopped');
           if (this.state.enabled) this.startLoop();
           else this.stopLoop();
