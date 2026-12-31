@@ -85,15 +85,16 @@
     return `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
   }
 
-  const RETRY_MS = 5 * 60000; // don't reopen Rewards more often than this
   let nextVisitAt = 0;
+  let failures = 0; // each failed visit waits longer: 30s, 60s ... up to 5 min
 
   const textOf = (el) => (el.innerText || '').trim();
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   function buttons(root, pattern) {
     return Array.from(root.querySelectorAll('button, a, [role="button"], [role="tab"]')).filter(
-      (b) => !b.disabled && !b.closest('#zrains-ui') && isVisible(b) && pattern.test(textOf(b))
+      // cheap text checks first; visibility and innerText force the page to re-layout
+      (b) => !b.disabled && (b.textContent || '').length < 40 && !b.closest('#zrains-ui') && pattern.test(textOf(b)) && isVisible(b)
     );
   }
 
@@ -125,22 +126,53 @@
     return cards;
   }
 
-  function scanDomForTiers() {
+  // Returns true if the stored timer really changed
+  function setTimer(tier, ms, coarse) {
     const now = Date.now();
-    for (const [tier, { card }] of Object.entries(findCards())) {
-      const ms = parseDurationToMs(textOf(card)); // no time left = ready
-      Object.assign(caseState.tiers[tier], {
-        status: ms === null ? 'READY' : 'COOLDOWN',
-        targetTs: now + (ms || 0),
-        lastSyncTs: now,
-      });
-    }
-    persistCases();
+    const t = caseState.tiers[tier];
+    t.lastSyncTs = now;
+    const target = now + (ms || 0);
+    const status = ms === null ? 'READY' : 'COOLDOWN';
+    // "2 DAYS" is rounded, so it must not overwrite an exact countdown
+    const slack = coarse ? 86400000 : 2000;
+    if (t.status === status && t.targetTs && (status === 'READY' || Math.abs(t.targetTs - target) < slack)) return false;
+    Object.assign(t, { status, targetTs: target });
+    return true;
   }
 
+  // "DAILY CASE  00:13:01" rows in the Claim dropdown, whenever it is open
+  function readClaimRows() {
+    const rows = {};
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const match = node.nodeValue.trim().match(/^(daily|weekly|monthly) case$/i);
+      const label = match && node.parentElement;
+      if (!label || label.closest('#zrains-ui') || !isVisible(label)) continue;
+      const tier = TIERS.find((t) => t.toLowerCase() === match[1].toLowerCase());
+      const row = climb(label, (t) => /\d+:\d{2}|\d+\s*days?\b|\bclaim\b/i.test(t));
+      // Skip anything bigger than a single row
+      if (row && (textOf(row).match(/\bcase\b/gi) || []).length === 1) rows[tier] = textOf(row);
+    }
+    return rows;
+  }
+
+  function scanDomForTiers() {
+    let changed = false;
+    for (const [tier, text] of Object.entries(readClaimRows())) {
+      const ms = parseDurationToMs(text);
+      if (ms === null && !/\bclaim\b/i.test(text)) continue;
+      changed = setTimer(tier, ms, /days?\b/i.test(text) && !/:/.test(text)) || changed;
+    }
+    for (const [tier, { card }] of Object.entries(findCards())) {
+      changed = setTimer(tier, parseDurationToMs(textOf(card)), false) || changed; // no time left = ready
+    }
+    if (changed) persistCases();
+  }
+
+  // 1.5s grace so the site can switch the card to ready first
   const isDue = (tier) => {
     const t = caseState.tiers[tier];
-    return !t.targetTs || t.targetTs <= Date.now();
+    return !t.targetTs || t.status === 'READY' || t.targetTs + 1500 <= Date.now();
   };
 
   async function goToCases(zr) {
@@ -233,9 +265,8 @@
           ? '00:00:00'
           : '--:--:--';
 
-      const syncedAgo = t.lastSyncTs
-        ? `${Math.max(0, Math.round((now - t.lastSyncTs) / 1000))}s ago`
-        : 'never';
+      // "live" = on screen right now; otherwise the timer is counting down by itself
+      const source = !t.lastSyncTs ? 'not read' : now - t.lastSyncTs < 3000 ? 'live' : 'counting';
 
       return `
         <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 0;border-bottom:1px solid #182030;font-size:11px;">
@@ -245,13 +276,13 @@
           </div>
           <div style="text-align:right;">
             <span data-case-timer="${tier}" style="font-family:monospace;color:#e2e8f0;font-weight:600;">${timerText}</span>
-            <span style="color:#64748b;font-size:10px;margin-left:5px;">(${syncedAgo})</span>
+            <span style="color:#64748b;font-size:10px;margin-left:5px;">(${source})</span>
           </div>
         </div>
       `;
     }).join('');
 
-    box.innerHTML = `
+    const html = `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
         <span style="font-weight:700;font-size:11px;color:#cbd5e1;">Case Timers (DOM Sync)</span>
         <label style="font-size:11px;color:#94a3b8;cursor:pointer;display:flex;align-items:center;gap:4px;">
@@ -261,6 +292,9 @@
       </div>
       <div>${rowsHtml}</div>
     `;
+    if (box.zrHtml === html) return;
+    box.zrHtml = html;
+    box.innerHTML = html;
 
     const autoOpenCb = document.getElementById('zrains-auto-open-cases');
     if (autoOpenCb && !autoOpenCb.dataset.bound) {
@@ -273,12 +307,9 @@
   }
 
   function startUiRefresher() {
-    if (uiTickId) clearInterval(uiTickId);
-    uiTickId = setInterval(() => {
-      if (document.getElementById('zrains-body')) {
-        renderCasesWidget();
-      }
-    }, 1000);
+    if (uiTickId) return;
+    uiTickId = setInterval(renderCasesWidget, 1000);
+    renderCasesWidget();
   }
 
   window.ZRains.registerModule({
@@ -287,7 +318,6 @@
     defaultEnabled: true,
 
     async onTick(zr) {
-      startUiRefresher();
       scanDomForTiers();
       renderCasesWidget();
 
@@ -295,9 +325,11 @@
       if (Date.now() < nextVisitAt || !TIERS.some(isDue)) return;
 
       busy = true;
-      nextVisitAt = Date.now() + RETRY_MS;
-      try {
-        if (!(await goToCases(zr))) return zr.log('Cases', 'Could not reach Rewards > Cases');
+            try {
+        if (!(await goToCases(zr))) {
+          zr.log('Cases', 'Could not reach Rewards > Cases');
+          return;
+        }
         scanDomForTiers();
         for (const tier of TIERS) {
           if (zr.state.enabled && caseState.autoOpen && caseState.tiers[tier].status === 'READY' && isDue(tier)) {
@@ -306,8 +338,12 @@
           }
         }
       } finally {
+        failures = TIERS.some(isDue) ? failures + 1 : 0;
+        nextVisitAt = Date.now() + (failures ? Math.min(30000 * 2 ** (failures - 1), 300000) : 5000);
         busy = false;
       }
     },
   });
+
+  startUiRefresher(); // show timers as soon as the script loads, even when stopped
 })();
