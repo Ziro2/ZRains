@@ -350,6 +350,17 @@
             #zrains-ui * {
               box-sizing: border-box;
             }
+            @keyframes zrains-panel-in {
+              from { opacity: 0; transform: translateY(7px) scale(.985); }
+              to { opacity: 1; transform: translateY(0) scale(1); }
+            }
+            #zrains-ui[style*="display: block"] {
+              animation: zrains-panel-in .22s cubic-bezier(.2,.8,.2,1) both;
+              transform-origin: top left;
+            }
+            @media (prefers-reduced-motion: reduce) {
+              #zrains-ui, #zrains-compact, #zrains-star-btn { animation: none !important; transition: none !important; }
+            }
             #zrains-ui .zr-top {
               display: flex;
               justify-content: space-between;
