@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ZRains (Modular Loader)
 // @namespace    https://github.com/Ziro2/ZRains
-// @version      0.3.0
+// @version      0.4.0
 // @description  Modular loader for ZRains on rain.gg — reload page to pull GitHub updates
 // @author       Ziro2
 // @match        https://rain.gg/*
@@ -63,8 +63,8 @@
   }
 
   function evalCode(code, label) {
-    const fn = new Function(`${code}\n//# sourceURL=zrains://${label}`);
-    fn();
+    const fn = new Function('window', `${code}\n//# sourceURL=zrains://${label}`);
+    fn(window);
   }
 
   async function boot() {
