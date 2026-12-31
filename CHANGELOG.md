@@ -10,6 +10,7 @@ Changes in `src/` load on page reload (with Live GitHub Sync on). Changes to `zr
 - Timers also sync from the Claim dropdown, and the panel shows `live` or `counting` instead of seconds since the last read.
 - Failed case visits retry after 30s, doubling up to 5 minutes.
 - Auto Claim won't re-click the same button for 15 seconds.
+- Auto Cases finds the green `OPEN` button however it's built, including in a window that's already open.
 
 ### Added
 - Auto Cases goes to Rewards → Cases itself and opens ready cases.
