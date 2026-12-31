@@ -1,23 +1,51 @@
 (function () {
   'use strict';
 
+  const gm = window.ZRainsGM || {};
+
+  function readStore(key, fallback) {
+    if (typeof gm.GM_getValue === 'function') {
+      return gm.GM_getValue(key, fallback);
+    }
+    try {
+      const raw = localStorage.getItem(key);
+      return raw !== null ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function writeStore(key, value) {
+    if (typeof gm.GM_setValue === 'function') {
+      gm.GM_setValue(key, value);
+      return;
+    }
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // ignore storage write errors
+    }
+  }
+
   const STORAGE_KEY = 'zrains_v2_state';
-  const saved = GM_getValue(STORAGE_KEY, {});
+  const saved = readStore(STORAGE_KEY, {});
 
   const core = {
-    version: '0.2.0-mod',
+    version: '0.2.1-mod',
     modules: new Map(),
     timerId: null,
     state: {
       enabled: Boolean(saved.enabled),
+      minimized: Boolean(saved.minimized),
       intervalSec: Math.max(5, Number(saved.intervalSec) || 15),
       moduleEnabled: saved.moduleEnabled || {},
       logs: [],
     },
 
     persist() {
-      GM_setValue(STORAGE_KEY, {
+      writeStore(STORAGE_KEY, {
         enabled: this.state.enabled,
+        minimized: this.state.minimized,
         intervalSec: this.state.intervalSec,
         moduleEnabled: this.state.moduleEnabled,
       });
@@ -28,6 +56,12 @@
       const line = `[${time}] [${moduleName}] ${message}`;
       this.state.logs = [line, ...this.state.logs].slice(0, 40);
       this.renderLogs();
+    },
+
+    notify(title, text, timeout = 4000) {
+      if (typeof gm.GM_notification === 'function') {
+        gm.GM_notification({ title, text, timeout });
+      }
     },
 
     jitter(minMs = 250, maxMs = 850) {
@@ -80,7 +114,8 @@
     renderLogs() {
       const el = document.getElementById('zrains-log');
       if (el) {
-        el.textContent = this.state.logs.join('\n') || 'Ready. Reload page after GitHub edits to apply changes.';
+        el.textContent =
+          this.state.logs.join('\n') || 'Ready. Reload page after GitHub edits to apply changes.';
       }
     },
 
@@ -99,7 +134,7 @@
         })
         .join('');
 
-      const bustCache = GM_getValue('zrains_bust_cache', true);
+      const bustCache = readStore('zrains_bust_cache', true);
 
       const box = document.createElement('div');
       box.id = 'zrains-ui';
@@ -126,7 +161,26 @@
             align-items: center;
             font-weight: 700;
             font-size: 13px;
-            margin-bottom: 8px;
+          }
+          #zrains-ui .zr-top-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+          }
+          #zrains-ui .zr-min-btn {
+            background: #1e2636;
+            color: #e2e8f0;
+            border: 1px solid #2e3a52;
+            border-radius: 5px;
+            width: 22px;
+            height: 22px;
+            line-height: 1;
+            cursor: pointer;
+            font-weight: 700;
+          }
+          #zrains-ui .zr-body {
+            margin-top: 8px;
+            display: ${this.state.minimized ? 'none' : 'block'};
           }
           #zrains-ui .zr-master {
             width: 100%;
@@ -167,29 +221,48 @@
         </style>
         <div class="zr-top">
           <span>ZRains Modular</span>
-          <span style="color:#64748b;font-weight:500;">${this.version}</span>
+          <div class="zr-top-right">
+            <span style="color:#64748b;font-weight:500;">${this.version}</span>
+            <button class="zr-min-btn" id="zrains-min" title="Minimize / Expand">
+              ${this.state.minimized ? '+' : '−'}
+            </button>
+          </div>
         </div>
-        <button class="zr-master" id="zrains-toggle">
-          ${this.state.enabled ? 'RUNNING (Click to Stop)' : 'STOPPED (Click to Start)'}
-        </button>
-        <div class="zr-mods">${moduleTogglesHtml}</div>
-        <div class="zr-footer-opts">
-          <label title="Always fetch latest files from GitHub on reload">
-            <input type="checkbox" id="zrains-bust" ${bustCache ? 'checked' : ''}> Live GitHub Sync
-          </label>
-          <label>
-            Every <input type="number" id="zrains-interval" min="5" max="300" value="${this.state.intervalSec}" style="width:44px;background:#090c12;color:#fff;border:1px solid #2a3348;border-radius:4px;padding:1px 4px;">s
-          </label>
+        <div class="zr-body" id="zrains-body">
+          <button class="zr-master" id="zrains-toggle">
+            ${this.state.enabled ? 'RUNNING (Click to Stop)' : 'STOPPED (Click to Start)'}
+          </button>
+          <div class="zr-mods">${moduleTogglesHtml}</div>
+          <div class="zr-footer-opts">
+            <label title="Always fetch latest files from GitHub on reload">
+              <input type="checkbox" id="zrains-bust" ${bustCache ? 'checked' : ''}> Live GitHub Sync
+            </label>
+            <label>
+              Every <input type="number" id="zrains-interval" min="5" max="300" value="${this.state.intervalSec}" style="width:44px;background:#090c12;color:#fff;border:1px solid #2a3348;border-radius:4px;padding:1px 4px;">s
+            </label>
+          </div>
+          <pre id="zrains-log"></pre>
         </div>
-        <pre id="zrains-log"></pre>
       `;
 
       document.body.appendChild(box);
 
+      document.getElementById('zrains-min').addEventListener('click', (e) => {
+        this.state.minimized = !this.state.minimized;
+        this.persist();
+        const bodyEl = document.getElementById('zrains-body');
+        if (bodyEl) {
+          bodyEl.style.display = this.state.minimized ? 'none' : 'block';
+        }
+        e.target.textContent = this.state.minimized ? '+' : '−';
+      });
+
       document.getElementById('zrains-toggle').addEventListener('click', (e) => {
         this.state.enabled = !this.state.enabled;
         this.persist();
-        e.target.textContent = this.state.enabled ? 'RUNNING (Click to Stop)' : 'STOPPED (Click to Start)';
+        e.target.textContent = this.state.enabled
+          ? 'RUNNING (Click to Stop)'
+          : 'STOPPED (Click to Start)';
         e.target.style.background = this.state.enabled ? '#16a34a' : '#334155';
         this.log('Core', this.state.enabled ? 'Started' : 'Stopped');
         if (this.state.enabled) this.startLoop();
@@ -205,7 +278,7 @@
       });
 
       document.getElementById('zrains-bust').addEventListener('change', (e) => {
-        GM_setValue('zrains_bust_cache', e.target.checked);
+        writeStore('zrains_bust_cache', e.target.checked);
       });
 
       document.getElementById('zrains-interval').addEventListener('change', (e) => {
