@@ -17,7 +17,3 @@ Modular Violentmonkey userscript UI for `rain.gg` with live GitHub reloading and
 3. Reload `rain.gg`, then click the `✦` button.
 
 Tampermonkey on Chrome or Edge may also need **Allow User Scripts** (or Developer mode) turned on in the extension settings.
-
-## Updates
-- Changes in `src/` load on the next page reload (with **Live GitHub Sync** on).
-- Changes to `zrains.user.js` reach installed copies through the manager's update check, but only if `@version` is raised.
