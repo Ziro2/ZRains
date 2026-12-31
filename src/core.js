@@ -170,7 +170,7 @@
 
     setOpen(isOpen) {
       this.state.open = Boolean(isOpen);
-      if (this.state.open) this.state.compact = false;
+      this.state.compact = !this.state.open;
       this.persist();
 
       const panel = document.getElementById('zrains-ui');
@@ -279,6 +279,11 @@
           }
           starBtn.style.left = `${Math.round(nextLeft)}px`;
           starBtn.style.top = `${Math.round(nextTop)}px`;
+          const compactBar = document.getElementById('zrains-compact');
+          if (compactBar) {
+            compactBar.style.left = `${Math.round(nextLeft + starBtn.offsetWidth + 9)}px`;
+            compactBar.style.top = `${Math.round(nextTop - 4)}px`;
+          }
           if (this.state.open) {
             this.positionPanelNearStar();
           }
