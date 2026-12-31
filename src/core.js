@@ -161,7 +161,6 @@
       if (panel && this.state.compact) panel.style.display = 'none';
 
       const bar = document.getElementById('zrains-compact');
-      const panel = document.getElementById('zrains-ui');
       if (bar) {
         bar.style.opacity = this.state.compact ? '1' : '0';
         bar.style.transform = this.state.compact ? 'translateX(0) scaleX(1)' : 'translateX(-8px) scaleX(.94)';
