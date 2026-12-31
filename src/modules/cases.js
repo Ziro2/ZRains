@@ -245,7 +245,44 @@
     await waitFor(() => findCards()[tier], 4000);
   }
 
+  // Keep the collapsed Dynamic Island focused on the next case that can be opened.
+  function updateDynamicIsland() {
+    const pill = document.getElementById('zrains-compact');
+    const timerEl = document.getElementById('zrains-pill-timer');
+    const caseEl = document.getElementById('zrains-pill-case');
+    if (!pill || !timerEl || !caseEl) return;
+
+    const now = Date.now();
+    const ready = TIERS.find((tier) => {
+      const t = caseState.tiers[tier];
+      return t.status === 'READY' || (t.targetTs && t.targetTs <= now);
+    });
+    const known = TIERS
+      .filter((tier) => {
+        const t = caseState.tiers[tier];
+        return t.targetTs && Number.isFinite(t.targetTs);
+      })
+      .sort((a, b) => caseState.tiers[a].targetTs - caseState.tiers[b].targetTs);
+    const selected = ready || known[0];
+
+    if (!selected) {
+      timerEl.textContent = '--:--:--';
+      caseEl.textContent = 'Syncing cases';
+      pill.removeAttribute('data-ready');
+      pill.title = 'Waiting for Rain.gg case cooldown data';
+      return;
+    }
+
+    const t = caseState.tiers[selected];
+    const isReady = Boolean(ready) || t.targetTs <= now;
+    timerEl.textContent = isReady ? 'READY' : formatRemaining(t.targetTs - now);
+    caseEl.textContent = `${selected} Case`;
+    pill.toggleAttribute('data-ready', isReady);
+    pill.title = `${selected} case: ${isReady ? 'Ready to open' : `available in ${timerEl.textContent}`}. Click to open ZRains controls.`;
+  }
+
   function renderCasesWidget() {
+    updateDynamicIsland();
     const host = document.getElementById('zrains-cases-slot') || document.getElementById('zrains-body');
     if (!host) return;
 

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         ZRains (Modular Loader)
 // @namespace    https://github.com/Ziro2/ZRains
-// @version      0.5.0
-// @description  Modular loader for ZRains on rain.gg — reload page to pull GitHub updates
+// @version      0.6.0
+// @description  Modular loader for ZRains on rain.gg — Dynamic Island case cooldown pill
 // @author       Ziro2
 // @match        https://rain.gg/*
 // @match        https://*.rain.gg/*

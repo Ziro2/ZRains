@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0
+- Added an obsidian-glass Dynamic Island pill with the original ZRains lightning-Z mark.
+- The collapsed pill automatically highlights the earliest Daily, Weekly, or Monthly case cooldown.
+- The countdown updates every second and switches to the next case when one becomes ready.
+- Ready cases display `READY`; unknown cooldowns display `Syncing cases`.
+- Preserved the existing case automation, Auto Claim, Rain Watch, and settings.
+
+# Changelog
+
 Changes in `src/` load on page reload (with Live GitHub Sync on). Changes to `zrains.user.js` need a higher `@version` to reach installed copies.
 
 ## 2026-12-31

@@ -31,7 +31,7 @@
   const saved = readStore(STORAGE_KEY, {});
 
   const core = {
-    version: '0.5.0',
+    version: '0.6.0',
     modules: new Map(),
     timerId: null,
     observer: null,
@@ -221,18 +221,19 @@
         starBtn.id = 'zrains-star-btn';
         starBtn.type = 'button';
         starBtn.title = 'ZRains (Drag to move, Click to open/close)';
-        starBtn.innerHTML = '<svg class="zr-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M18.8 2.8 7.1 17.1h7.2l-1.1 12.1 11.7-15.1h-7.1l1-11.3Z" fill="currentColor"/><path d="M5.2 7.2 10 2.8" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" opacity=".55"/></svg>';
+        starBtn.innerHTML = '<svg class="zr-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M38.1 4.8 13.8 34.2h15.1l-2.2 24.9 24.1-31.2H36.1l2-23.1Z" fill="currentColor"/><path d="m9.2 14.8 9.9-9.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg>';
         starBtn.style.cssText = `
           position: fixed;
           left: ${clampedLeft}px;
           top: ${clampedTop}px;
-          width: 34px;
-          height: 34px;
-          padding: 3px;
-          border: 0;
-          border-radius: 9px;
-          background: transparent;
-          color: #e8b84b;
+          width: 44px;
+          height: 44px;
+          padding: 5px;
+          border: 1px solid rgba(232,184,75,.42);
+          border-radius: 50%;
+          background: rgba(8,9,12,.92);
+          color: #ffc629;
+          box-shadow: 0 4px 18px rgba(0,0,0,.38), 0 0 16px rgba(232,184,75,.10);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -318,10 +319,10 @@
         bar.id = 'zrains-compact';
         bar.type = 'button';
         bar.setAttribute('aria-label', 'Open ZRains controls');
-        bar.innerHTML = `<span class="zr-compact-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M18.8 2.8 7.1 17.1h7.2l-1.1 12.1 11.7-15.1h-7.1l1-11.3Z" fill="currentColor"/></svg></span><span class="zr-compact-name">ZRains</span><span class="zr-compact-divider"></span><span class="zr-compact-status"><i></i> <b>${this.state.enabled ? 'Running' : 'Ready'}</b></span><span class="zr-compact-hint">Open</span>`;
+        bar.innerHTML = `<span class="zr-compact-mark"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M38.1 4.8 13.8 34.2h15.1l-2.2 24.9 24.1-31.2H36.1l2-23.1Z" fill="currentColor"/><path d="m9.2 14.8 9.9-9.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg></span><span class="zr-compact-name">ZRains</span><span class="zr-compact-divider"></span><span class="zr-compact-timer" id="zrains-pill-timer">--:--:--</span><span class="zr-compact-divider"></span><span class="zr-compact-case" id="zrains-pill-case">Syncing cases</span><span class="zr-compact-indicator" id="zrains-pill-indicator"></span>`;
         bar.style.cssText = 'position:fixed;z-index:2147483646;display:flex;align-items:center;gap:11px;height:42px;padding:0 14px 0 9px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(17,19,24,.94);color:#e8e9eb;box-shadow:0 8px 26px rgba(0,0,0,.28);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font:500 12px/1 system-ui,-apple-system,sans-serif;letter-spacing:.01em;cursor:pointer;white-space:nowrap;transform-origin:left center;transition:opacity .22s ease,transform .28s cubic-bezier(.2,.8,.2,1),border-color .2s ease;opacity:0;pointer-events:none;';
         const style = document.createElement('style');
-        style.textContent = '#zrains-compact .zr-compact-mark{width:25px;height:25px;display:grid;place-items:center;color:#e8b84b}#zrains-compact svg{width:22px;height:22px}#zrains-compact .zr-compact-name{font-weight:650;letter-spacing:-.02em}#zrains-compact .zr-compact-divider{width:1px;height:17px;background:rgba(255,255,255,.13);margin:0 2px}#zrains-compact .zr-compact-status{display:flex;align-items:center;gap:6px;color:#a7adb7;font-size:11px}#zrains-compact .zr-compact-status i{width:6px;height:6px;border-radius:50%;background:#65c99a;box-shadow:0 0 0 3px rgba(101,201,154,.10)}#zrains-compact .zr-compact-status b{font-weight:550}#zrains-compact .zr-compact-hint{margin-left:5px;color:#777f8b;font-size:10px;transition:color .2s ease}#zrains-compact:hover{border-color:rgba(232,184,75,.42)}#zrains-compact:hover .zr-compact-hint{color:#e8b84b}';
+        style.textContent = '#zrains-compact{height:56px!important;min-width:330px;padding:0 16px 0 10px!important;gap:13px!important;border-radius:999px!important;background:rgba(8,9,12,.94)!important;border-color:rgba(232,184,75,.34)!important;box-shadow:0 8px 30px rgba(0,0,0,.42),0 0 22px rgba(232,184,75,.08)!important}#zrains-compact .zr-compact-mark{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;color:#ffc629;border:1px solid rgba(232,184,75,.36);border-radius:50%;background:rgba(0,0,0,.62);box-shadow:inset 0 0 12px rgba(232,184,75,.05)}#zrains-compact svg{width:34px;height:34px;filter:drop-shadow(0 0 5px rgba(255,198,41,.24))}#zrains-compact .zr-compact-name{font-weight:700;font-size:14px;letter-spacing:-.03em;color:#f5f5f5}#zrains-compact .zr-compact-divider{width:1px;height:24px;background:rgba(255,255,255,.16);margin:0 1px}#zrains-compact .zr-compact-timer{font:700 16px/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:-.03em;color:#ffc629;font-variant-numeric:tabular-nums}#zrains-compact .zr-compact-case{font-size:13px;font-weight:550;color:#e7e8eb;min-width:65px}#zrains-compact .zr-compact-indicator{width:15px;height:15px;flex:0 0 15px;border-radius:50%;background:#18d69a;box-shadow:0 0 0 8px rgba(24,214,154,.055),0 0 12px rgba(24,214,154,.24)}#zrains-compact[data-ready=true] .zr-compact-timer{color:#18d69a}#zrains-compact:hover{border-color:rgba(255,198,41,.72)!important;box-shadow:0 8px 32px rgba(0,0,0,.48),0 0 26px rgba(255,198,41,.16)!important}#zrains-compact:focus-visible{outline:2px solid #ffc629;outline-offset:4px}';
         document.head.appendChild(style);
         document.body.appendChild(bar);
         bar.addEventListener('click', () => this.setOpen(true));
