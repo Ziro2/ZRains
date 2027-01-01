@@ -32,7 +32,7 @@
   const saved = readStore(STORAGE_KEY, {});
 
   const core = {
-    version: '0.6.4',
+    version: '0.6.5',
     modules: new Map(),
     timerId: null,
     observer: null,
@@ -129,28 +129,28 @@
       }
     },
 
+    // The panel grows out of the button, which sits in one of its corners.
     positionPanelNearStar() {
       const star = document.getElementById('zrains-star-btn');
       const panel = document.getElementById('zrains-ui');
       if (!star || !panel) return;
 
-      const sRect = star.getBoundingClientRect();
-      const panelW = 300;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const rect = star.getBoundingClientRect();
+      const viewW = document.documentElement.clientWidth;
+      const viewH = document.documentElement.clientHeight;
+      panel.style.maxHeight = 'none';
+      const flip = rect.left + panel.offsetWidth > viewW - 6 && rect.right - panel.offsetWidth >= 6;
+      const roomDown = viewH - rect.top - 6;
+      const roomUp = rect.bottom - 6;
+      const up = panel.scrollHeight > roomDown && roomUp > roomDown;
 
-      let left = sRect.right + 10;
-      if (left + panelW > vw - 12) {
-        left = Math.max(12, sRect.left - panelW - 10);
-      }
-
-      let top = sRect.top;
-      if (top + 260 > vh - 12) {
-        top = Math.max(12, vh - 280);
-      }
-
-      panel.style.left = `${Math.round(left)}px`;
-      panel.style.top = `${Math.round(top)}px`;
+      panel.dataset.side = flip ? 'left' : 'right';
+      panel.dataset.up = String(up);
+      panel.style.left = flip ? 'auto' : `${Math.round(rect.left)}px`;
+      panel.style.right = flip ? `${Math.round(viewW - rect.right)}px` : 'auto';
+      panel.style.top = up ? 'auto' : `${Math.round(rect.top)}px`;
+      panel.style.bottom = up ? `${Math.round(viewH - rect.bottom)}px` : 'auto';
+      panel.style.maxHeight = `${Math.round(up ? roomUp : roomDown)}px`;
     },
 
     // The pill grows out of the button: the button sits on top of one rounded end.
@@ -171,7 +171,7 @@
       bar.style.top = `${Math.round(rect.top)}px`;
       bar.dataset.open = String(open);
       bar.setAttribute('aria-hidden', String(!open));
-      button.dataset.joined = String(open);
+      button.dataset.joined = String(open || this.state.open);
     },
 
     setCompact(isCompact) {
@@ -183,7 +183,8 @@
       if (panel && this.state.compact) panel.style.display = 'none';
 
       this.syncLauncher();
-      if (panel) panel.style.display = this.state.open ? 'block' : 'none';
+      if (panel) panel.style.display = this.state.open ? 'flex' : 'none';
+      this.syncLauncher();
     },
 
     setOpen(isOpen) {
@@ -194,7 +195,7 @@
       const panel = document.getElementById('zrains-ui');
       this.syncLauncher();
       if (panel) {
-        panel.style.display = this.state.open ? 'block' : 'none';
+        panel.style.display = this.state.open ? 'flex' : 'none';
         if (this.state.open) {
           this.positionPanelNearStar();
           this.renderLogs();
@@ -338,108 +339,75 @@
       if (!document.getElementById('zrains-ui')) {
         const panel = document.createElement('div');
         panel.id = 'zrains-ui';
-        panel.style.display = this.state.open ? 'block' : 'none';
+        panel.style.display = this.state.open ? 'flex' : 'none';
         panel.innerHTML = `
           <style>
             #zrains-ui {
-              position: fixed;
-              width: 300px;
-              z-index: 2147483646;
-              background: rgba(17,19,24,.97);
-              color: #eceef1;
-              border: 1px solid rgba(255,255,255,.11);
-              border-radius: 14px;
-              box-shadow: 0 18px 48px rgba(0,0,0,.42), 0 2px 8px rgba(0,0,0,.18);
-              backdrop-filter: blur(18px);
-              -webkit-backdrop-filter: blur(18px);
-              font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
-              font-size: 12px;
-              padding: 14px;
-              box-sizing: border-box;
+              position: fixed; width: 320px; z-index: 2147483646; flex-direction: column; overflow: hidden;
+              box-sizing: border-box; background: rgba(8,9,12,.96); color: #e8e9eb;
+              border: 1px solid rgba(232,184,75,.42); border-radius: 28px;
+              box-shadow: 0 8px 30px rgba(0,0,0,.42), 0 0 22px rgba(232,184,75,.08);
+              font: 500 12px/1.35 system-ui, -apple-system, sans-serif; text-align: left;
+              animation: zrains-grow .34s cubic-bezier(.2,.8,.2,1);
             }
-            #zrains-ui * {
-              box-sizing: border-box;
+            #zrains-ui[data-up=true] { flex-direction: column-reverse; }
+            #zrains-ui * { box-sizing: border-box; }
+            @keyframes zrains-grow {
+              from { clip-path: inset(0 calc(100% - 56px) calc(100% - 56px) 0 round 28px); }
+              to { clip-path: inset(0 0 0 0 round 28px); }
             }
-            @keyframes zrains-panel-in {
-              from { opacity: 0; transform: translateY(7px) scale(.985); }
-              to { opacity: 1; transform: translateY(0) scale(1); }
+            #zrains-ui[data-side=left] { animation-name: zrains-grow-left; }
+            @keyframes zrains-grow-left {
+              from { clip-path: inset(0 0 calc(100% - 56px) calc(100% - 56px) round 28px); }
+              to { clip-path: inset(0 0 0 0 round 28px); }
             }
-            #zrains-ui[style*="display: block"] {
-              animation: zrains-panel-in .22s cubic-bezier(.2,.8,.2,1) both;
-              transform-origin: top left;
-            }
+            #zrains-ui[data-up=true] { animation-name: zrains-fade; }
+            @keyframes zrains-fade { from { opacity: 0; } to { opacity: 1; } }
             @media (prefers-reduced-motion: reduce) {
               #zrains-ui, #zrains-compact, #zrains-star-btn { animation: none !important; transition: none !important; }
             }
             #zrains-ui .zr-top {
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
-              font-weight: 700;
-              font-size: 13px;
-              margin-bottom: 10px;
+              flex: 0 0 54px; display: flex; align-items: center; gap: 12px; padding: 0 13px 0 66px;
             }
-            #zrains-ui .zr-top-right {
-              display: flex;
-              align-items: center;
-              gap: 6px;
-            }
+            #zrains-ui[data-side=left] .zr-top { padding: 0 66px 0 13px; flex-direction: row-reverse; }
+            #zrains-ui .zr-name { font-weight: 700; font-size: 14px; letter-spacing: -.03em; color: #f5f5f5; }
+            #zrains-ui .zr-divider { width: 1px; height: 24px; background: rgba(255,255,255,.16); }
+            #zrains-ui .zr-version { color: #8b919c; }
             #zrains-ui .zr-close-btn {
-              background: #1e2636;
-              color: #e2e8f0;
-              border: 1px solid #2e3a52;
-              border-radius: 7px;
-              width: 26px;
-              height: 26px;
-              line-height: 1;
-              cursor: pointer;
-              font-weight: 700;
+              margin-left: auto; width: 28px; height: 28px; padding: 0; border-radius: 50%; cursor: pointer;
+              background: transparent; color: #e8e9eb; border: 1px solid rgba(255,255,255,.16); font-size: 15px; line-height: 1;
             }
+            #zrains-ui[data-side=left] .zr-close-btn { margin: 0 auto 0 0; }
+            #zrains-ui .zr-close-btn:hover { border-color: #ffc629; color: #ffc629; }
+            #zrains-ui .zr-body { min-height: 0; overflow-y: auto; padding: 6px 14px 14px; }
+            #zrains-ui input[type=checkbox] { accent-color: #ffc629; margin: 0; }
+            #zrains-ui label { display: flex; align-items: center; gap: 6px; margin: 0; }
             #zrains-ui .zr-master {
-              width: 100%;
-              padding: 8px;
-              border: 0;
-              border-radius: 6px;
-              font-weight: 700;
-              cursor: pointer;
-              margin-bottom: 10px;
-              background: ${this.state.enabled ? '#b98a2e' : '#30343c'};
-              color: #fff;
+              display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 40px;
+              margin-bottom: 12px; border-radius: 999px; cursor: pointer; font-weight: 700;
+              background: transparent; color: #e8e9eb; border: 1px solid rgba(255,255,255,.16);
             }
-            #zrains-ui .zr-mods {
-              display: grid;
-              grid-template-columns: 1fr 1fr;
-              gap: 6px;
-              margin-bottom: 10px;
-            }
-            #zrains-ui .zr-footer-opts {
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
-              color: #cbd5e1;
-              margin-bottom: 8px;
+            #zrains-ui .zr-master::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #5b616b; }
+            #zrains-ui .zr-master[data-running=true] { color: #ffc629; border-color: rgba(232,184,75,.55); background: rgba(232,184,75,.08); }
+            #zrains-ui .zr-master[data-running=true]::after { background: #18d69a; box-shadow: 0 0 0 5px rgba(24,214,154,.08), 0 0 10px rgba(24,214,154,.35); }
+            #zrains-ui .zr-mods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 4px; margin-bottom: 12px; }
+            #zrains-ui .zr-footer-opts { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; margin-bottom: 10px; color: #c5c9d1; }
+            #zrains-ui #zrains-interval {
+              width: 48px; padding: 3px 6px; background: transparent; color: #ffc629;
+              border: 1px solid rgba(255,255,255,.16); border-radius: 999px; text-align: center;
             }
             #zrains-ui pre {
-              background: #090c12;
-              border: 1px solid #1e2636;
-              border-radius: 6px;
-              padding: 7px;
-              margin: 0;
-              max-height: 115px;
-              overflow-y: auto;
-              white-space: pre-wrap;
-              color: #94a3b8;
-              font-size: 11px;
+              margin: 0; padding: 10px 12px; max-height: 100px; overflow-y: auto; white-space: pre-wrap;
+              background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); border-radius: 14px;
+              color: #8b919c; font: 11px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
             }
           </style>
           <div class="zr-top">
-            <span style="display:flex;align-items:center;gap:8px;letter-spacing:-.02em;">ZRains</span>
-            <div class="zr-top-right">
-              <span style="color:#64748b;font-weight:500;">${this.version}</span>
-              <button class="zr-close-btn" id="zrains-close" type="button" title="Close panel">×</button>
-            </div>
+            <span class="zr-name">ZRains</span><span class="zr-divider"></span><span class="zr-version">${this.version}</span>
+            <button class="zr-close-btn" id="zrains-close" type="button" title="Close panel">×</button>
           </div>
-          <button class="zr-master" id="zrains-toggle" type="button">
+          <div class="zr-body">
+          <button class="zr-master" id="zrains-toggle" type="button" data-running="${this.state.enabled}">
             ${this.state.enabled ? 'RUNNING (Click to Stop)' : 'STOPPED (Click to Start)'}
           </button>
           <div class="zr-mods">${moduleTogglesHtml}</div>
@@ -449,10 +417,11 @@
               <input type="checkbox" id="zrains-bust" ${bustCache ? 'checked' : ''}> Live GitHub Sync
             </label>
             <label>
-              Every <input type="number" id="zrains-interval" min="1" max="300" value="${this.state.checkSec}" style="width:46px;background:#090c12;color:#fff;border:1px solid #2a3348;border-radius:4px;padding:2px 4px;">s
+              Every <input type="number" id="zrains-interval" min="1" max="300" value="${this.state.checkSec}">s
             </label>
           </div>
           <pre id="zrains-log"></pre>
+          </div>
         `;
 
         document.body.appendChild(panel);
@@ -470,7 +439,7 @@
           e.target.textContent = this.state.enabled
             ? 'RUNNING (Click to Stop)'
             : 'STOPPED (Click to Start)';
-          e.target.style.background = this.state.enabled ? '#b98a2e' : '#30343c';
+          e.target.dataset.running = String(this.state.enabled);
           const compactStatus = document.querySelector('#zrains-compact .zr-compact-status b');
           if (compactStatus) compactStatus.textContent = this.state.enabled ? 'Running' : 'Ready';
           this.log('Core', this.state.enabled ? 'Started' : 'Stopped');

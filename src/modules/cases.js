@@ -291,11 +291,11 @@
       box = document.createElement('div');
       box.id = 'zrains-cases-panel';
       box.style.cssText = `
-        background: #0c1018;
-        border: 1px solid #222c40;
-        border-radius: 8px;
-        padding: 8px;
-        margin-bottom: 8px;
+        background: rgba(255,255,255,.035);
+        border: 1px solid rgba(255,255,255,.08);
+        border-radius: 14px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
       `;
       host.appendChild(box);
     }
@@ -309,10 +309,10 @@
 
       const badgeText = isReadyNow ? 'READY' : t.status;
       const badgeColor = isReadyNow
-        ? '#22c55e'
+        ? '#18d69a'
         : t.status === 'COOLDOWN'
-        ? '#38bdf8'
-        : '#94a3b8';
+        ? '#c5c9d1'
+        : '#8b919c';
 
       const timerText =
         t.status === 'COOLDOWN' && typeof remaining === 'number'
@@ -325,14 +325,14 @@
       const source = !t.lastSyncTs ? 'not read' : now - t.lastSyncTs < 3000 ? 'live' : 'counting';
 
       return `
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 0;border-bottom:1px solid #182030;font-size:11px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 0;border-top:1px solid rgba(255,255,255,.08);font-size:11px;">
           <div style="display:flex;align-items:center;gap:6px;">
             <strong style="width:54px;color:#f8fafc;">${tier}</strong>
             <span style="color:${badgeColor};font-weight:700;font-size:10px;">${badgeText}</span>
           </div>
           <div style="text-align:right;">
-            <span data-case-timer="${tier}" style="font-family:monospace;color:#e2e8f0;font-weight:600;">${timerText}</span>
-            <span style="color:#64748b;font-size:10px;margin-left:5px;">(${source})</span>
+            <span data-case-timer="${tier}" style="font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums;color:${isReadyNow ? '#18d69a' : '#ffc629'};font-weight:700;">${timerText}</span>
+            <span style="color:#6b717c;font-size:10px;margin-left:5px;">(${source})</span>
           </div>
         </div>
       `;

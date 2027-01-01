@@ -1,3 +1,6 @@
+## v0.6.5
+- The control panel now matches the pill and button and grows out of the button.
+
 ## v0.6.4
 - The launcher button is now the only logo; the status pill slides out of it as one shape, and grows leftwards near the right screen edge.
 - New icon with the glow haze removed (`assets/zrains-icon.png`).
