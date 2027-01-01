@@ -3,7 +3,7 @@
 Modular Violentmonkey userscript UI for `rain.gg`, with a draggable lightning-Z launcher and a compact status bar that expands into the full controls panel.
 
 ## Structure
-- `zrains.user.js` — Thin Violentmonkey loader (`0.5.0`)
+- `zrains.user.js` — Thin Violentmonkey loader (`0.7.0`)
 - `src/core.js` — Core runtime, branded launcher, compact status bar, expandable controls panel, and logger
 - `src/modules/cases.js` — DOM-synced Daily / Weekly / Monthly case timer tracker & auto-open module
 - `src/modules/claims.js` — Auto Claim module

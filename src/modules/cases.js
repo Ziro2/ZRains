@@ -379,6 +379,8 @@
 
       if (busy || !caseState.autoOpen) return;
       if (Date.now() < nextVisitAt || !TIERS.some(isDue)) return;
+      // Don't switch pages while you are clicking, typing or scrolling
+      if (Date.now() - zr.lastInput < 8000) return;
 
       busy = true;
             try {
@@ -387,12 +389,11 @@
         if (showing) await openCase(zr, showing);
 
         if (!TIERS.some(isDue)) return;
-        zr.log('Cases', 'Going to Rewards > Cases');
         if (!(await goToCases(zr))) {
           zr.log('Cases', 'Could not reach Rewards > Cases');
           return;
         }
-        zr.log('Cases', 'Cases tab loaded');
+        zr.log('Cases', 'Checked Rewards > Cases');
         scanDomForTiers();
         for (const tier of TIERS) {
           if (zr.state.enabled && caseState.autoOpen && caseState.tiers[tier].status === 'READY' && isDue(tier)) {
@@ -402,7 +403,7 @@
         }
       } finally {
         failures = TIERS.some(isDue) ? failures + 1 : 0;
-        nextVisitAt = Date.now() + (failures ? Math.min(10000 * 2 ** (failures - 1), 300000) : 5000);
+        nextVisitAt = Date.now() + (failures ? Math.min(10000 * 2 ** (failures - 1), 1800000) : 5000);
         busy = false;
       }
     },

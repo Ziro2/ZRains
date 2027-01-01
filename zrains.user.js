@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ZRains (Modular Loader)
 // @namespace    https://github.com/Ziro2/ZRains
-// @version      0.6.3
+// @version      0.7.0
 // @description  Modular loader for ZRains on rain.gg — Dynamic Island case cooldown pill
 // @author       Ziro2
 // @match        https://rain.gg/*
@@ -50,6 +50,8 @@
       GM_xmlhttpRequest({
         method: 'GET',
         url,
+        timeout: 8000,
+        ontimeout: () => reject(new Error(`Timed out fetching ${url}`)),
         onload: (res) => {
           if (res.status >= 200 && res.status < 300) {
             resolve(res.responseText);
@@ -67,13 +69,34 @@
     fn(window);
   }
 
+  // Retry a failed download, then fall back to the last copy that loaded
+  async function fetchScript(file, suffix) {
+    const key = `zrains_src_${file}`;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const code = await fetchText(`${BASE_URL}/${file}${suffix}`);
+        GM_setValue(key, code);
+        return code;
+      } catch (err) {
+        if (attempt < 3) {
+          await new Promise((r) => setTimeout(r, attempt * 1000));
+          continue;
+        }
+        const cached = GM_getValue(key, '');
+        if (!cached) throw err;
+        console.warn('[ZRains Loader] using saved copy of', file, err);
+        return cached;
+      }
+    }
+  }
+
   async function boot() {
     const bustCache = readCacheFlag();
     const suffix = bustCache ? `?t=${Date.now()}` : '';
 
     try {
       // Download all files at once, then run them in order
-      const codes = await Promise.all(SCRIPTS.map((file) => fetchText(`${BASE_URL}/${file}${suffix}`)));
+      const codes = await Promise.all(SCRIPTS.map((file) => fetchScript(file, suffix)));
       codes.forEach((code, i) => evalCode(code, SCRIPTS[i]));
 
       if (window.ZRains && typeof window.ZRains.init === 'function') {

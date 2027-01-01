@@ -32,7 +32,7 @@
   const saved = readStore(STORAGE_KEY, {});
 
   const core = {
-    version: '0.6.5',
+    version: '0.7.0',
     modules: new Map(),
     timerId: null,
     observer: null,
@@ -59,8 +59,11 @@
 
     log(moduleName, message) {
       const time = new Date().toLocaleTimeString();
-      const line = `[${time}] [${moduleName}] ${message}`;
-      this.state.logs = [line, ...this.state.logs].slice(0, 40);
+      const entry = `[${moduleName}] ${message}`;
+      this.repeats = entry === this.lastEntry ? this.repeats + 1 : 1;
+      const line = `[${time}] ${entry}${this.repeats > 1 ? ` (x${this.repeats})` : ''}`;
+      this.state.logs = [line, ...this.state.logs.slice(this.repeats > 1 ? 1 : 0)].slice(0, 40);
+      this.lastEntry = entry;
       this.renderLogs();
     },
 
@@ -93,12 +96,15 @@
     },
 
     running: new Set(),
+    isLeader: !navigator.locks, // only one open tab does the clicking
+    lastInput: 0,
 
     // Modules run side by side, so a slow one (opening a case) never delays the others
-    runTick() {
-      if (!this.state.enabled) return;
+    runTick(onlyFast) {
+      if (!this.state.enabled || !this.isLeader) return;
       for (const [id, mod] of this.modules.entries()) {
         if (!this.isModuleEnabled(id) || typeof mod.onTick !== 'function') continue;
+        if (onlyFast && !mod.fast) continue;
         if (this.running.has(id)) continue;
         this.running.add(id);
         Promise.resolve()
@@ -112,9 +118,22 @@
       this.stopLoop();
       this.runTick();
       this.timerId = setInterval(() => this.runTick(), this.state.checkSec * 1000);
+
+      // Fast modules also run as soon as the page changes, without waiting for the timer
+      let queued = false;
+      this.pageWatcher = new MutationObserver((changes) => {
+        const ours = (n) => (n.nodeType === 1 ? n : n.parentElement)?.closest('#zrains-ui, #zrains-compact, #zrains-star-btn');
+        if (queued || changes.every((c) => ours(c.target))) return;
+        queued = true;
+        setTimeout(() => { queued = false; this.runTick(true); }, 200);
+      });
+      this.pageWatcher.observe(document.body || document.documentElement, {
+        childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['disabled', 'class'],
+      });
     },
 
     stopLoop() {
+      this.pageWatcher?.disconnect();
       if (this.timerId) {
         clearInterval(this.timerId);
         this.timerId = null;
@@ -498,6 +517,18 @@
       this.observer.observe(document.documentElement, { childList: true, subtree: true });
 
       this.log('Core', `Loaded ${this.modules.size} modules.`);
+      for (const type of ['pointerdown', 'keydown', 'wheel']) {
+        window.addEventListener(type, (e) => { if (e.isTrusted) this.lastInput = Date.now(); }, { capture: true, passive: true });
+      }
+      if (navigator.locks) {
+        const waiting = setTimeout(() => this.log('Core', 'Another tab is running ZRains; this one is on standby'), 1500);
+        navigator.locks.request('zrains-leader', () => {
+          clearTimeout(waiting);
+          this.isLeader = true;
+          this.runTick();
+          return new Promise(() => {}); // held until this tab closes
+        });
+      }
       if (this.state.enabled) this.startLoop();
     },
   };

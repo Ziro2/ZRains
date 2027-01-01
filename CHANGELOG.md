@@ -1,3 +1,11 @@
+## v0.7.0
+- Claims and rain alerts react to page changes in under a second instead of waiting for the next check.
+- A CLAIM button that stays put is retried after 15s, 60s, then every 5 min. One alert per rain.
+- Repeated log lines collapse into one with a counter.
+- Auto Cases waits until you have been idle for 8s before switching pages; failed visits back off up to 30 min.
+- Only one open tab does the clicking.
+- Loader retries failed downloads and falls back to the last saved copy.
+
 ## v0.6.5
 - The control panel now matches the pill and button and grows out of the button.
 
